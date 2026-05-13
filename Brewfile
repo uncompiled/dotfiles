@@ -11,5 +11,4 @@ brew 'jq'
 brew 'nvm'
 brew 'openssl'
 brew 'pipenv'
-brew 'sbt'
 

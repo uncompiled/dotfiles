@@ -2,9 +2,6 @@
 alias pubkey="more ~/.ssh/id_rsa.pub | pbcopy | echo '=> Public key copied to pasteboard.'"
 alias generate-password='openssl rand -base64 32 | md5 | head -c32; echo'
 
-# Flush memcache
-alias mc-flush="echo 'flush_all' | nc localhost 11211"
-
 # Docker housekeeping
 alias docker-cleanup-containers='docker ps -qf status=exited | xargs docker rm'
 alias docker-cleanup-images='docker images -qf dangling=true | xargs docker rmi'
