@@ -126,19 +126,88 @@ link_file () {
 }
 
 install_dotfiles () {
+  local os_type=$1
+
   info 'installing dotfiles'
 
   local overwrite_all=false backup_all=false skip_all=false
 
   for src in $(find -H "$DOTFILES_ROOT" -maxdepth 2 -name '*.symlink' -not -path '*.git*')
   do
+    local topic=$(basename "$(dirname "$src")")
+
+    # Skip OS-specific topics that don't match the detected OS
+    if [ "$topic" == "omarchy" ] && [ "$os_type" != "omarchy" ]; then
+      continue
+    fi
+
     dst="$HOME/.$(basename "${src%.*}")"
     link_file "$src" "$dst"
   done
 }
 
+# Detect OS and set appropriate configuration
+detect_os() {
+  local os_name=$(uname -s)
+  if [ "$os_name" == "Darwin" ]; then
+    echo "mac"
+  elif [ "$os_name" == "Linux" ]; then
+    # Check if it's Omarchy Linux by looking for omarchy-specific indicators
+    # Use a more specific check that doesn't depend on side effects from install script
+    if command -v omarchy &> /dev/null || [ -f "/usr/bin/omarchy" ] || [ -d "/opt/omarchy" ]; then
+      echo "omarchy"
+    else
+      echo "linux"
+    fi
+  else
+    echo "unknown"
+  fi
+}
+
+# OS-specific setup
+setup_os_specific() {
+  local os_type=$1
+
+  if [ "$os_type" == "mac" ]; then
+    # Mac-specific setup (install homebrew, etc.)
+    info 'setting up Mac-specific configurations'
+    
+    # Check if Homebrew is installed
+    if ! command -v brew &> /dev/null; then
+      info 'Homebrew not found, installing...'
+      /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    fi
+    
+    # Install packages from Brewfile (Mac only)
+    if [ -f "Brewfile" ]; then
+      info 'installing brew packages'
+      brew bundle
+    fi
+    
+    success 'Mac-specific setup complete'
+    
+  elif [ "$os_type" == "omarchy" ]; then
+    # Omarchy Linux specific setup
+    info 'setting up Omarchy Linux configurations'
+    
+    # Install Omarchy packages or configure system for Omarchy
+    # You can add custom Omarchy configurations here
+    
+    success 'Omarchy-specific setup complete'
+    
+  else
+    # Generic Linux setup
+    info 'setting up generic Linux configurations'
+    
+    success 'Linux setup complete'
+  fi
+}
+
+OS_TYPE=$(detect_os)
+
 setup_gitconfig
-install_dotfiles
+install_dotfiles "$OS_TYPE"
+setup_os_specific "$OS_TYPE"
 
 echo ''
 echo '  All installed!'

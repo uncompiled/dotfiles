@@ -1,0 +1,8 @@
+# Omarchy-specific system configuration
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_CACHE_HOME="$HOME/.cache"
+
+# Additional OMARCHY-specific exports
+export OMARCHY_THEME="default"
+export OMARCHY_CONFIG_DIR="$HOME/.config/omarchy"

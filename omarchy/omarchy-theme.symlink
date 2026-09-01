@@ -1,0 +1,9 @@
+# Omarchy theme configuration
+export OMARCHY_THEME="default"
+export HYPRLAND_THEME="default"
+export GTK_THEME="Adwaita:dark"
+
+# Enable or disable specific Omarchy features
+export OMARCHY_ENABLE_SCREENSHOT_TOOL=true
+export OMARCHY_ENABLE_WINDOW_MANAGER=true
+export OMARCHY_ENABLE_NOTIFICATIONS=true

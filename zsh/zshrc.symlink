@@ -9,3 +9,8 @@ source $ZSH/oh-my-zsh.sh
 
 source ~/.environment
 source ~/.aliases
+
+# Omarchy-specific config, only present on Omarchy Linux
+[ -f ~/.omarchy ] && source ~/.omarchy
+[ -f ~/.omarchy-aliases ] && source ~/.omarchy-aliases
+[ -f ~/.omarchy-theme ] && source ~/.omarchy-theme

@@ -1,0 +1,16 @@
+# Omarchy-specific aliases
+alias omarchy-shell='omarchy shell'
+alias omarchy-config='omarchy config'
+alias omarchy-brightness='omarchy brightness'
+alias omarchy-screenshot='omarchy screenshot'
+alias omarchy-notify='omarchy notify'
+
+# Docker cleanup (Omarchy version)
+alias omarchy-cleanup='docker system prune -af'
+
+# System monitoring
+alias omarchy-stats='htop'
+alias omarchy-net='nethogs'
+
+# Window management
+alias omarchy-focus='hyprctl dispatch focusmon'

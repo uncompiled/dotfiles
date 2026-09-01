@@ -26,6 +26,13 @@ Special files in the hierarchy:
 This will symlink the appropriate files in `.dotfiles` to your home directory.
 Everything is configured and tweaked within `~/.dotfiles`.
 
+### Cross-platform Support
+
+The bootstrap script automatically detects the operating system:
+- **macOS**: Installs Homebrew packages using Brewfile
+- **Omarchy Linux**: Sets up Omarchy-specific configurations 
+- **Generic Linux**: Sets up standard Linux configurations
+
 ### Color Scheme
 
 I like [Material Shell](https://github.com/carloscuesta/materialshell).

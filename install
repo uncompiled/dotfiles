@@ -4,9 +4,15 @@
 
 set -e
 
-# Run Homebrew through the Brewfile
-echo "› brew bundle"
-brew bundle
+# Check if we're on a Mac system
+if [ "$(uname -s)" == "Darwin" ]; then
+  # Check if Homebrew is installed  
+  if ! command -v brew &> /dev/null; then
+    echo "Homebrew not found, installing..."
+    # Install Homebrew
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  fi
+fi
 
 # find the installers and run them iteratively
 find . -name install.sh | while read installer ; do sh -c "${installer}" ; done
