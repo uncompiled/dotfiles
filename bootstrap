@@ -146,6 +146,29 @@ install_dotfiles () {
   done
 }
 
+# Mirrors config/<path> onto ~/.config/<path>, file by file, so topics that
+# belong under XDG_CONFIG_HOME (e.g. Omarchy's ~/.config/hypr and
+# ~/.config/omarchy) don't have to fit the flat *.symlink -> ~/.foo convention.
+install_config_files () {
+  local os_type=$1
+
+  if [ "$os_type" != "omarchy" ]; then
+    return
+  fi
+
+  info 'installing XDG config files'
+
+  local overwrite_all=false backup_all=false skip_all=false
+
+  for src in $(find -H "$DOTFILES_ROOT/config" -type f -not -path '*.git*')
+  do
+    local rel="${src#$DOTFILES_ROOT/config/}"
+    dst="$HOME/.config/$rel"
+    mkdir -p "$(dirname "$dst")"
+    link_file "$src" "$dst"
+  done
+}
+
 # Detect OS and set appropriate configuration
 detect_os() {
   local os_name=$(uname -s)
@@ -207,6 +230,7 @@ OS_TYPE=$(detect_os)
 
 setup_gitconfig
 install_dotfiles "$OS_TYPE"
+install_config_files "$OS_TYPE"
 setup_os_specific "$OS_TYPE"
 
 echo ''

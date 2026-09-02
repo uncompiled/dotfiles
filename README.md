@@ -16,6 +16,13 @@ Special files in the hierarchy:
   your `$HOME`. This is so you can keep all of those versioned in your dotfiles
   but still keep those autoloaded files in your home directory. These get
   symlinked in when you run [script/bootstrap](script/bootstrap).
+- **config/\<path\>**: Files under `config/` are mirrored file-by-file onto the
+  matching path under `~/.config/` (e.g. `config/hypr/monitors.lua` ->
+  `~/.config/hypr/monitors.lua`), for tools that live under `$XDG_CONFIG_HOME`
+  rather than accepting a flat `~/.foo` symlink. Only installed on Omarchy
+  Linux. Only files that actually deviate from Omarchy's stock defaults are
+  tracked here, so they don't go stale as Omarchy updates its own defaults —
+  see `omarchy/` for the rest of the Omarchy-specific setup.
 
 ### Setup
 
@@ -25,6 +32,13 @@ Special files in the hierarchy:
 
 This will symlink the appropriate files in `.dotfiles` to your home directory.
 Everything is configured and tweaked within `~/.dotfiles`.
+
+On Omarchy Linux, after bootstrapping, set the theme (not scripted, since
+bootstrap shouldn't force a theme change on every run):
+
+```
+omarchy theme set tokyo-night
+```
 
 ### Cross-platform Support
 
