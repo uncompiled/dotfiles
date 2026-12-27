@@ -140,29 +140,36 @@ install_dotfiles () {
     if [ "$topic" == "omarchy" ] && [ "$os_type" != "omarchy" ]; then
       continue
     fi
+    if [ "$topic" == "ubuntu" ] && [ "$os_type" != "ubuntu" ]; then
+      continue
+    fi
 
     dst="$HOME/.$(basename "${src%.*}")"
     link_file "$src" "$dst"
   done
 }
 
-# Mirrors config/<path> onto ~/.config/<path>, file by file, so topics that
+# Mirrors config/<path> (Omarchy) or ubuntu/config/<path> (Ubuntu) onto
+# ~/.config/<path>, file by file, so topics that
 # belong under XDG_CONFIG_HOME (e.g. Omarchy's ~/.config/hypr and
 # ~/.config/omarchy) don't have to fit the flat *.symlink -> ~/.foo convention.
 install_config_files () {
   local os_type=$1
+  local config_root
 
-  if [ "$os_type" != "omarchy" ]; then
-    return
-  fi
+  case "$os_type" in
+    omarchy ) config_root="$DOTFILES_ROOT/config";;
+    ubuntu ) config_root="$DOTFILES_ROOT/ubuntu/config";;
+    * ) return;;
+  esac
 
   info 'installing XDG config files'
 
   local overwrite_all=false backup_all=false skip_all=false
 
-  for src in $(find -H "$DOTFILES_ROOT/config" -type f -not -path '*.git*')
+  for src in $(find -H "$config_root" -type f -not -path '*.git*')
   do
-    local rel="${src#$DOTFILES_ROOT/config/}"
+    local rel="${src#$config_root/}"
     dst="$HOME/.config/$rel"
     mkdir -p "$(dirname "$dst")"
     link_file "$src" "$dst"
@@ -179,6 +186,8 @@ detect_os() {
     # Use a more specific check that doesn't depend on side effects from install script
     if command -v omarchy &> /dev/null || [ -f "/usr/bin/omarchy" ] || [ -d "/opt/omarchy" ]; then
       echo "omarchy"
+    elif grep -qx 'ID=ubuntu' /etc/os-release 2> /dev/null; then
+      echo "ubuntu"
     else
       echo "linux"
     fi
@@ -218,6 +227,9 @@ setup_os_specific() {
     
     success 'Omarchy-specific setup complete'
     
+  elif [ "$os_type" == "ubuntu" ]; then
+    info 'Ubuntu packages are installed by ./install'
+
   else
     # Generic Linux setup
     info 'setting up generic Linux configurations'

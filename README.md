@@ -45,7 +45,26 @@ omarchy theme set tokyo-night
 The bootstrap script automatically detects the operating system:
 - **macOS**: Installs Homebrew packages using Brewfile
 - **Omarchy Linux**: Sets up Omarchy-specific configurations 
+- **Ubuntu**: Installs the Omarchy shell (see below)
 - **Generic Linux**: Sets up standard Linux configurations
+
+### Omarchy Shell on Ubuntu
+
+The `ubuntu/` topic makes bash on Ubuntu 26.04 look and operate the same as on
+Omarchy. It supplies the aliases, functions, prompt, tmux configuration, and
+foot terminal colors.
+
+- `./install` installs the tools with apt, adds the mise apt repository, and
+  installs JetBrainsMono Nerd Font.
+- `./bootstrap` links `~/.bashrc` and the files in `ubuntu/config/`. Ubuntu
+  already has a `~/.bashrc`. Select `b` to make a backup of it.
+- Open the foot terminal to get the same font and colors as on Omarchy.
+- Put settings for one computer only in `~/.bashrc.local`.
+
+Do not edit the files in `ubuntu/omarchy/` or `ubuntu/config/`. They are copies
+from Omarchy. To update them, run `./ubuntu/sync-omarchy` on the Omarchy
+computer and commit the changes. Omarchy is made by David Heinemeier Hansson and
+has an MIT license (`ubuntu/omarchy/LICENSE`).
 
 ### Color Scheme
 

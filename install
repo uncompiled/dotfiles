@@ -14,5 +14,11 @@ if [ "$(uname -s)" == "Darwin" ]; then
   fi
 fi
 
+# On Ubuntu, run only the Ubuntu installer. The shell there is bash, and apt
+# supplies the packages, so Homebrew and oh-my-zsh are not necessary.
+if grep -qx 'ID=ubuntu' /etc/os-release 2> /dev/null; then
+  exec ./ubuntu/install.sh
+fi
+
 # find the installers and run them iteratively
-find . -name install.sh | while read installer ; do sh -c "${installer}" ; done
+find . -name install.sh -not -path './ubuntu/*' | while read installer ; do sh -c "${installer}" ; done

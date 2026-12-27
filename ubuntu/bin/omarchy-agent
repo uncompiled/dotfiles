@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Small replacement for the Omarchy command that the "a" alias uses.
+# It starts the agent that config/omarchy/defaults/agent selects.
+
+root=$(dirname "$(readlink -f "$0")")/../..
+read -r agent <"$root/config/omarchy/defaults/agent"
+
+if ! command -v "$agent" >/dev/null; then
+  echo "The default agent is not installed: $agent" >&2
+  exit 1
+fi
+
+exec "$agent"
