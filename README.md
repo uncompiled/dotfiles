@@ -51,19 +51,22 @@ The bootstrap script automatically detects the operating system:
 ### Omarchy Shell on Ubuntu
 
 The `ubuntu/` topic makes bash on Ubuntu 26.04 look and operate the same as on
-Omarchy. It supplies the aliases, functions, prompt, tmux configuration, and
-foot terminal colors.
+Omarchy. It supplies the aliases, functions, prompt, tmux configuration, foot
+terminal colors, and the LazyVim configuration for Neovim.
 
 - `./install` installs the tools with apt, adds the mise apt repository, and
   installs JetBrainsMono Nerd Font.
 - `./bootstrap` links `~/.bashrc` and the files in `ubuntu/config/`. Ubuntu
   already has a `~/.bashrc`. Select `b` to make a backup of it.
 - Open the foot terminal to get the same font and colors as on Omarchy.
+- `./bootstrap` also installs the Neovim plugins at the same versions as on
+  Omarchy, except `nvim-treesitter`, which must be older for Neovim 0.11.
 - Put settings for one computer only in `~/.bashrc.local`.
 
 Do not edit the files in `ubuntu/omarchy/` or `ubuntu/config/`. They are copies
 from Omarchy. To update them, run `./ubuntu/sync-omarchy` on the Omarchy
-computer and commit the changes. Omarchy is made by David Heinemeier Hansson and
+computer and commit the changes. Then run `./ubuntu/setup-nvim` on Ubuntu to
+update the Neovim plugins. Omarchy is made by David Heinemeier Hansson and
 has an MIT license (`ubuntu/omarchy/LICENSE`).
 
 ### Color Scheme

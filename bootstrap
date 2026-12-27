@@ -228,7 +228,16 @@ setup_os_specific() {
     success 'Omarchy-specific setup complete'
     
   elif [ "$os_type" == "ubuntu" ]; then
-    info 'Ubuntu packages are installed by ./install'
+    info 'setting up Ubuntu configurations'
+
+    if ! command -v nvim &> /dev/null; then
+      info 'Neovim not found, run ./install and then ./bootstrap again'
+    elif [ ! -d "$HOME/.local/share/nvim/lazy" ]; then
+      info 'installing Neovim plugins'
+      ./ubuntu/setup-nvim > /dev/null 2>&1 || info 'Neovim plugins failed, run ./ubuntu/setup-nvim to see the error'
+    fi
+
+    success 'Ubuntu setup complete'
 
   else
     # Generic Linux setup

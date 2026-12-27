@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#
+# Installs the Neovim plugins at the versions in ubuntu/nvim-lazy-lock.json.
+# Run it again after ./ubuntu/sync-omarchy to get the new versions.
+
+set -euo pipefail
+
+lock=$(dirname "$(readlink -f "$0")")/nvim-lazy-lock.json
+local_lock=~/.config/nvim/lazy-lock.json
+
+# The local lockfile is a copy, so that LazyVim does not change the repository.
+# The first installation overwrites it. Thus, copy it again before the restore.
+rm -f "$local_lock"
+cp "$lock" "$local_lock"
+nvim --headless "+Lazy! install" +qa
+cp "$lock" "$local_lock"
+nvim --headless "+Lazy! restore" +qa
+echo

@@ -32,4 +32,22 @@ cp ~/.config/tmux/tmux.conf config/tmux/tmux.conf
 sed 's|^include=.*|include=~/.config/foot/theme.ini|' ~/.config/foot/foot.ini >config/foot/foot.ini
 sed -e '/^#/d' -e '/^blur=/d' -e 's/^\[colors-dark\]/[colors]/' "$theme/foot.ini" >config/foot/theme.ini
 
+# Copy the file that the theme.lua link points to, because the link target is
+# not available on Ubuntu.
+# Do not copy all-themes.lua. It installs plugins for the Omarchy theme switcher,
+# and one of them is not available on GitHub now.
+rm -rf config/nvim
+rsync -a --copy-links --exclude='*.bak*' --exclude=all-themes.lua --exclude=lazy-lock.json --exclude=.git --exclude=.gitignore \
+  ~/.config/nvim/ config/nvim/
+
+# Ubuntu 26.04 has Neovim 0.11. LazyVim selects an older nvim-treesitter commit
+# for that version, but the lockfile from Omarchy has a commit for 0.12.
+lazyvim_spec=~/.local/share/nvim/lazy/LazyVim/lua/lazyvim/plugins/treesitter.lua
+commit=$(sed -nE 's/.*has\("nvim-0\.12"\) == 0 and "([0-9a-f]{40})".*/\1/p' "$lazyvim_spec")
+if [[ -z $commit ]]; then
+  echo "Cannot find the nvim-treesitter commit for Neovim 0.11 in LazyVim." >&2
+  exit 1
+fi
+sed -E "/\"nvim-treesitter\":/s/[0-9a-f]{40}/$commit/" ~/.config/nvim/lazy-lock.json >nvim-lazy-lock.json
+
 echo "Copied the shell files from $(cat omarchy/VERSION)."

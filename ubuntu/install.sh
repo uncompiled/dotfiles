@@ -8,9 +8,9 @@ FONT_VERSION=3.5.1
 FONT_SHA256=04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf
 
 packages=(
-  bash-completion bat btop curl eject exfatprogs eza fastfetch fd-find
+  bash-completion bat btop build-essential curl eject exfatprogs eza fastfetch fd-find
   fontconfig foot fzf gh git gum inotify-tools jq lazygit man-db neovim parted
-  ripgrep rsync starship tealdeer tmux wl-clipboard xdg-utils xz-utils zoxide
+  ripgrep rsync starship tealdeer tmux unzip wl-clipboard xdg-utils xz-utils zoxide
 )
 
 echo "Installing shell tools..."
