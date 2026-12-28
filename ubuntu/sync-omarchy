@@ -41,13 +41,20 @@ rsync -a --copy-links --exclude='*.bak*' --exclude=all-themes.lua --exclude=lazy
   ~/.config/nvim/ config/nvim/
 
 # Ubuntu 26.04 has Neovim 0.11. LazyVim selects an older nvim-treesitter commit
-# for that version, but the lockfile from Omarchy has a commit for 0.12.
+# for that version, but the lockfile from Omarchy has a commit for 0.12. Keep
+# the two commits. setup-nvim selects the correct one.
 lazyvim_spec=~/.local/share/nvim/lazy/LazyVim/lua/lazyvim/plugins/treesitter.lua
 commit=$(sed -nE 's/.*has\("nvim-0\.12"\) == 0 and "([0-9a-f]{40})".*/\1/p' "$lazyvim_spec")
 if [[ -z $commit ]]; then
   echo "Cannot find the nvim-treesitter commit for Neovim 0.11 in LazyVim." >&2
   exit 1
 fi
+new_commit=$(sed -nE '/"nvim-treesitter":/s/.*"commit": "([0-9a-f]{40})".*/\1/p' ~/.config/nvim/lazy-lock.json)
+if [[ -z $new_commit ]]; then
+  echo "Cannot find the nvim-treesitter commit in the Omarchy lockfile." >&2
+  exit 1
+fi
+echo "$new_commit" >nvim-treesitter-0.12-commit
 sed -E "/\"nvim-treesitter\":/s/[0-9a-f]{40}/$commit/" ~/.config/nvim/lazy-lock.json >nvim-lazy-lock.json
 
 echo "Copied the shell files from $(cat omarchy/VERSION)."

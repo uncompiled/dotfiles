@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#
+# Succeeds if this computer has Ubuntu 26.04 or later. The package list and the
+# shell files in ubuntu/ do not work on older releases.
+
+os_release=${1:-/etc/os-release}
+[[ -r $os_release ]] || exit 1
+source "$os_release"
+
+[[ ${ID:-} == ubuntu ]] || exit 1
+if ! printf '26.04\n%s\n' "${VERSION_ID:-0}" | sort -VC; then
+  echo "The Ubuntu setup needs 26.04 or later. Using the generic Linux setup on ${VERSION_ID:-this release}." >&2
+  exit 1
+fi

@@ -33,4 +33,5 @@ fi
 unset _ubuntu_dir
 
 # Settings for this computer only. This file is not in the repository.
-[[ -r ~/.bashrc.local ]] && source ~/.bashrc.local
+# An if command keeps the exit status 0 when the file does not exist.
+if [[ -r ~/.bashrc.local ]]; then source ~/.bashrc.local; fi

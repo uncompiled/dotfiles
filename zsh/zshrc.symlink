@@ -3,7 +3,8 @@ ZSH_THEME="avit"
 
 plugins=(git direnv)
 
-source $ZSH/oh-my-zsh.sh
+# The Ubuntu setup does not install oh-my-zsh
+if [ -f $ZSH/oh-my-zsh.sh ]; then source $ZSH/oh-my-zsh.sh; fi
 
 # User configuration
 

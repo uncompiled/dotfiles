@@ -14,9 +14,9 @@ if [ "$(uname -s)" == "Darwin" ]; then
   fi
 fi
 
-# On Ubuntu, run only the Ubuntu installer. The shell there is bash, and apt
+# On Ubuntu 26.04 or later, run only the Ubuntu installer. The shell there is bash, and apt
 # supplies the packages, so Homebrew and oh-my-zsh are not necessary.
-if grep -qx 'ID=ubuntu' /etc/os-release 2> /dev/null; then
+if ./ubuntu/is-supported; then
   exec ./ubuntu/install.sh
 fi
 

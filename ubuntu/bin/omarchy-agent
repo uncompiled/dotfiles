@@ -10,4 +10,7 @@ if ! command -v "$agent" >/dev/null; then
   exit 1
 fi
 
-exec "$agent"
+# The alias adds --inline, which is an option for the Omarchy command only.
+[[ ${1:-} == --inline ]] && shift
+
+exec "$agent" "$@"
