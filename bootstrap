@@ -49,6 +49,33 @@ setup_gitconfig () {
   fi
 }
 
+# Lets git use the login of the gh CLI for GitHub. The settings go in the local file,
+# because "gh auth setup-git" writes to ~/.gitconfig, which is a link to a tracked file.
+# macOS is skipped, because osxkeychain already saves the login there.
+setup_gh_credentials () {
+  local config=git/gitconfig.local.symlink
+  local gh_path= host= key=
+
+  if [ "$(uname -s)" == "Darwin" ]; then return; fi
+  if ! gh_path="$(command -v gh)"; then return; fi
+
+  for host in https://github.com https://gist.github.com
+  do
+    key="credential.$host.helper"
+
+    # Keep a helper that is already set
+    if git config --file "$config" --get-all "$key" > /dev/null; then continue; fi
+
+    # The empty value clears the general helper for this host
+    git config --file "$config" --add "$key" ''
+    git config --file "$config" --add "$key" "!$gh_path auth git-credential"
+    success "git uses the gh login for $host"
+  done
+
+  if ! gh auth status --hostname github.com > /dev/null 2>&1; then
+    info 'gh is not logged in to GitHub, run: gh auth login'
+  fi
+}
 
 link_file () {
   local src=$1 dst=$2
@@ -314,6 +341,7 @@ OS_TYPE=$(detect_os)
 skip_nvim=false
 
 setup_gitconfig
+setup_gh_credentials
 install_dotfiles "$OS_TYPE"
 install_config_files "$OS_TYPE"
 setup_os_specific "$OS_TYPE"
