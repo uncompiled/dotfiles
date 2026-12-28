@@ -45,7 +45,33 @@ omarchy theme set tokyo-night
 The bootstrap script automatically detects the operating system:
 - **macOS**: Installs Homebrew packages using Brewfile
 - **Omarchy Linux**: Sets up Omarchy-specific configurations 
-- **Generic Linux**: Sets up standard Linux configurations
+- **Ubuntu 26.04 or later**: Installs the Omarchy shell (see below)
+- **Generic Linux**, and older Ubuntu releases: Sets up standard Linux configurations
+
+### Omarchy Shell on Ubuntu
+
+The `ubuntu/` topic makes bash on Ubuntu 26.04 look and operate the same as on
+Omarchy. It supplies the aliases, functions, prompt, tmux configuration, foot
+terminal colors, and the LazyVim configuration for Neovim.
+
+- `./install` installs the tools with apt, adds the mise apt repository, and
+  installs JetBrainsMono Nerd Font.
+- `./bootstrap` links `~/.bashrc` and the files in `ubuntu/config/`. Ubuntu
+  already has a `~/.bashrc`. Select `b` to make a backup of it.
+- Open the foot terminal to get the same font and colors as on Omarchy.
+- `./bootstrap` also installs the Neovim plugins at the same versions as on
+  Omarchy, except `nvim-treesitter`, which must be older for Neovim 0.11.
+  If you have a different Neovim configuration, select `b` to make a backup of
+  the full `~/.config/nvim` directory, or `s` to keep it and skip this step.
+- Put settings for one computer only in `~/.bashrc.local`.
+
+Do not edit the files in `ubuntu/omarchy/` or `ubuntu/config/`. They are copies
+from Omarchy. To update them, run `./ubuntu/sync-omarchy` on the Omarchy
+computer and commit the changes. Then pull them and run `./bootstrap` on Ubuntu.
+It links new files, removes links to deleted files, and updates the Neovim
+plugins if their versions changed. To install the plugin versions from the
+repository again, run `./ubuntu/setup-nvim`. Omarchy is made by David Heinemeier Hansson and
+has an MIT license (`ubuntu/omarchy/LICENSE`).
 
 ### Color Scheme
 

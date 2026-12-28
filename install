@@ -14,5 +14,11 @@ if [ "$(uname -s)" == "Darwin" ]; then
   fi
 fi
 
+# On Ubuntu 26.04 or later, run only the Ubuntu installer. The shell there is bash, and apt
+# supplies the packages, so Homebrew and oh-my-zsh are not necessary.
+if ./ubuntu/is-supported; then
+  exec ./ubuntu/install.sh
+fi
+
 # find the installers and run them iteratively
-find . -name install.sh | while read installer ; do sh -c "${installer}" ; done
+find . -name install.sh -not -path './ubuntu/*' | while read installer ; do sh -c "${installer}" ; done

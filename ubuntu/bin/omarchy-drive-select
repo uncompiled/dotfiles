@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Small replacement for the Omarchy command that iso2sd uses.
+# Usage: omarchy-drive-select <drives, one on each line>
+
+mapfile -t drives <<<"$*"
+lsblk -dpno NAME,SIZE,MODEL "${drives[@]}" | gum choose --header "Select a drive" | awk '{print $1}'

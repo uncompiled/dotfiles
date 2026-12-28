@@ -140,29 +140,94 @@ install_dotfiles () {
     if [ "$topic" == "omarchy" ] && [ "$os_type" != "omarchy" ]; then
       continue
     fi
+    if [ "$topic" == "ubuntu" ] && [ "$os_type" != "ubuntu" ]; then
+      continue
+    fi
 
     dst="$HOME/.$(basename "${src%.*}")"
     link_file "$src" "$dst"
   done
 }
 
-# Mirrors config/<path> onto ~/.config/<path>, file by file, so topics that
+# Neovim loads every file in ~/.config/nvim, so a different configuration there
+# must not be mixed with the one from this repository. Replace all of it or none.
+prepare_nvim_config () {
+  local src=$1 dst="$HOME/.config/nvim"
+  local action= backup=
+
+  # Nothing to replace: no directory, an empty directory, or already linked
+  if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then return; fi
+  if [ -d "$dst" ] && [ -z "$(ls -A "$dst")" ]; then return; fi
+  if [ "$dst/init.lua" -ef "$src/init.lua" ]; then return; fi
+
+  while true
+  do
+    user "A different Neovim configuration exists: $dst, what do you want to do?\n\
+        [s]kip Neovim, [o]verwrite the directory, [b]ackup the directory?"
+    read -n 1 action
+    case "$action" in
+      s )
+        skip_nvim=true
+        success "skipped $src"
+        return;;
+      o )
+        rm -rf "$dst"
+        success "removed $dst"
+        return;;
+      b )
+        backup="${dst}.backup"
+        if [ -e "$backup" ] || [ -L "$backup" ]; then
+          backup="${backup}-$(date +%Y%m%d-%H%M%S)"
+        fi
+        mv "$dst" "$backup"
+        success "moved $dst to $backup"
+        return;;
+    esac
+  done
+}
+
+# Removes links in ~/.config to files that are no longer in the repository.
+remove_stale_links () {
+  local config_root=$1 link
+
+  while IFS= read -r -d '' link
+  do
+    if [ ! -e "$link" ]; then
+      rm "$link"
+      success "removed stale link $link"
+    fi
+  done < <(find "$HOME/.config" -type l -lname "$config_root/*" -print0 2> /dev/null)
+}
+
+# Mirrors config/<path> (Omarchy) or ubuntu/config/<path> (Ubuntu) onto
+# ~/.config/<path>, file by file, so topics that
 # belong under XDG_CONFIG_HOME (e.g. Omarchy's ~/.config/hypr and
 # ~/.config/omarchy) don't have to fit the flat *.symlink -> ~/.foo convention.
 install_config_files () {
   local os_type=$1
+  local config_root
 
-  if [ "$os_type" != "omarchy" ]; then
-    return
-  fi
+  case "$os_type" in
+    omarchy ) config_root="$DOTFILES_ROOT/config";;
+    ubuntu ) config_root="$DOTFILES_ROOT/ubuntu/config";;
+    * ) return;;
+  esac
 
   info 'installing XDG config files'
 
+  remove_stale_links "$config_root"
+  if [ -d "$config_root/nvim" ]; then
+    prepare_nvim_config "$config_root/nvim"
+  fi
+
   local overwrite_all=false backup_all=false skip_all=false
 
-  for src in $(find -H "$DOTFILES_ROOT/config" -type f -not -path '*.git*')
+  for src in $(find -H "$config_root" -type f -not -path '*.git*')
   do
-    local rel="${src#$DOTFILES_ROOT/config/}"
+    local rel="${src#$config_root/}"
+    if [ "$skip_nvim" == "true" ] && [[ "$rel" == nvim/* ]]; then
+      continue
+    fi
     dst="$HOME/.config/$rel"
     mkdir -p "$(dirname "$dst")"
     link_file "$src" "$dst"
@@ -179,6 +244,8 @@ detect_os() {
     # Use a more specific check that doesn't depend on side effects from install script
     if command -v omarchy &> /dev/null || [ -f "/usr/bin/omarchy" ] || [ -d "/opt/omarchy" ]; then
       echo "omarchy"
+    elif "$DOTFILES_ROOT/ubuntu/is-supported"; then
+      echo "ubuntu"
     else
       echo "linux"
     fi
@@ -218,6 +285,23 @@ setup_os_specific() {
     
     success 'Omarchy-specific setup complete'
     
+  elif [ "$os_type" == "ubuntu" ]; then
+    info 'setting up Ubuntu configurations'
+
+    if ! command -v nvim &> /dev/null; then
+      info 'Neovim not found, run ./install and then ./bootstrap again'
+    elif [ "$skip_nvim" != "true" ]; then
+      local log="$HOME/.local/state/dotfiles/setup-nvim.log"
+      mkdir -p "$(dirname "$log")"
+      info "installing Neovim plugins (log: $log)"
+      if ! "$DOTFILES_ROOT/ubuntu/setup-nvim" --if-needed > "$log" 2>&1; then
+        tail -n 5 "$log"
+        info 'Neovim plugins failed, run ./bootstrap or ./ubuntu/setup-nvim to try again'
+      fi
+    fi
+
+    success 'Ubuntu setup complete'
+
   else
     # Generic Linux setup
     info 'setting up generic Linux configurations'
@@ -227,6 +311,7 @@ setup_os_specific() {
 }
 
 OS_TYPE=$(detect_os)
+skip_nvim=false
 
 setup_gitconfig
 install_dotfiles "$OS_TYPE"

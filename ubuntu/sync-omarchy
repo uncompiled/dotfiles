@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+#
+# Copies the Omarchy shell files from this computer into ubuntu/.
+# Run it on Omarchy after an Omarchy update, then examine the diff.
+
+set -euo pipefail
+
+src=/usr/share/omarchy
+theme=~/.local/state/omarchy/current/theme
+cd "$(dirname "$(readlink -f "$0")")"
+
+if [[ ! -d $src/default/bash ]]; then
+  echo "Run this script on an Omarchy computer." >&2
+  exit 1
+fi
+
+rm -rf omarchy/default
+mkdir -p omarchy/default omarchy/bin config/tmux config/foot
+cp -r "$src/default/bash" omarchy/default/bash
+cp "$src/bin/omarchy-cmd-missing" "$src/bin/omarchy-menu-tmux-keybindings" omarchy/bin/
+
+# tmux 3.6 on Ubuntu does not put a space between the -P prefix and the key.
+sed -i -E 's/-P "(prefix|root|copy-mode-vi)"/-P "\1 "/' omarchy/bin/omarchy-menu-tmux-keybindings
+
+pacman -Q omarchy >omarchy/VERSION
+
+cp ~/.config/starship.toml config/starship.toml
+cp ~/.config/tmux/tmux.conf config/tmux/tmux.conf
+
+# Ubuntu 26.04 has foot 1.25. That version does not know the [colors-dark]
+# section or the blur option.
+sed 's|^include=.*|include=~/.config/foot/theme.ini|' ~/.config/foot/foot.ini >config/foot/foot.ini
+sed -e '/^#/d' -e '/^blur=/d' -e 's/^\[colors-dark\]/[colors]/' "$theme/foot.ini" >config/foot/theme.ini
+
+# Copy the file that the theme.lua link points to, because the link target is
+# not available on Ubuntu.
+# Do not copy all-themes.lua. It installs plugins for the Omarchy theme switcher,
+# and one of them is not available on GitHub now.
+rm -rf config/nvim
+rsync -a --copy-links --exclude='*.bak*' --exclude=all-themes.lua --exclude=lazy-lock.json --exclude=.git --exclude=.gitignore \
+  ~/.config/nvim/ config/nvim/
+
+# Ubuntu 26.04 has Neovim 0.11. LazyVim selects an older nvim-treesitter commit
+# for that version, but the lockfile from Omarchy has a commit for 0.12. Keep
+# the two commits. setup-nvim selects the correct one.
+lazyvim_spec=~/.local/share/nvim/lazy/LazyVim/lua/lazyvim/plugins/treesitter.lua
+commit=$(sed -nE 's/.*has\("nvim-0\.12"\) == 0 and "([0-9a-f]{40})".*/\1/p' "$lazyvim_spec")
+if [[ -z $commit ]]; then
+  echo "Cannot find the nvim-treesitter commit for Neovim 0.11 in LazyVim." >&2
+  exit 1
+fi
+new_commit=$(sed -nE '/"nvim-treesitter":/s/.*"commit": "([0-9a-f]{40})".*/\1/p' ~/.config/nvim/lazy-lock.json)
+if [[ -z $new_commit ]]; then
+  echo "Cannot find the nvim-treesitter commit in the Omarchy lockfile." >&2
+  exit 1
+fi
+echo "$new_commit" >nvim-treesitter-0.12-commit
+sed -E "/\"nvim-treesitter\":/s/[0-9a-f]{40}/$commit/" ~/.config/nvim/lazy-lock.json >nvim-lazy-lock.json
+
+echo "Copied the shell files from $(cat omarchy/VERSION)."

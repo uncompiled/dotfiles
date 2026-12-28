@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+#
+# Installs the Neovim plugins at the versions in ubuntu/nvim-lazy-lock.json.
+# With --if-needed, does nothing if those versions were installed before.
+
+set -euo pipefail
+
+root=$(dirname "$(readlink -f "$0")")
+config=~/.config/nvim
+local_lock=$config/lazy-lock.json
+state=~/.local/state/dotfiles
+marker=$state/nvim-lock.sha256
+last_lock=$state/nvim-lazy-lock.json
+
+if [[ ! $config/init.lua -ef $root/config/nvim/init.lua ]]; then
+  echo "$config is not the configuration from this repository. Run ./bootstrap first." >&2
+  exit 1
+fi
+
+# Do not let Neovim wait for a key or for the network without an end.
+run_nvim() {
+  timeout --foreground -k 10 900 nvim --headless "$@" </dev/null
+}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+lock=$tmp/lock.json
+cp "$root/nvim-lazy-lock.json" "$lock"
+
+# The lockfile has the nvim-treesitter commit for Neovim 0.11. Later versions
+# need the commit that Omarchy uses. If sync-omarchy did not record it yet,
+# remove the entry, and lazy.nvim installs the newest commit.
+if [[ $(nvim --clean --headless +'lua io.write(vim.fn.has("nvim-0.12"))' +qa 2>&1 </dev/null) == 1 ]]; then
+  if [[ -s $root/nvim-treesitter-0.12-commit ]]; then
+    commit=$(<"$root/nvim-treesitter-0.12-commit")
+    sed -i -E "/\"nvim-treesitter\":/s/[0-9a-f]{40}/$commit/" "$lock"
+  else
+    sed -i '/"nvim-treesitter":/d' "$lock"
+  fi
+fi
+
+hash=$(sha256sum <"$lock")
+if [[ ${1:-} == --if-needed && -f $marker && $(<"$marker") == "$hash" ]]; then
+  exit 0
+fi
+
+# Keep a lockfile that did not come from this script.
+if [[ -f $local_lock ]] && ! cmp -s "$local_lock" "$last_lock"; then
+  backup=$local_lock.backup-$(date +%Y%m%d-%H%M%S)
+  cp "$local_lock" "$backup"
+  echo "Saved the previous plugin versions in $backup"
+fi
+
+mkdir -p "$state"
+rm -f "$marker"
+
+# Stop a git transfer that makes no progress for 30 seconds.
+export GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=30 GIT_TERMINAL_PROMPT=0
+
+# If init.lua cannot clone lazy.nvim, it waits for a key, also without a
+# terminal. Clone it here, so that a network problem stops the script.
+lazy=${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy/lazy.nvim
+if [[ ! -e $lazy ]]; then
+  timeout --foreground 300 git clone --filter=blob:none --branch=stable \
+    https://github.com/folke/lazy.nvim.git "$lazy" </dev/null
+fi
+
+# The local lockfile is a copy, so that LazyVim does not change the repository.
+# The first installation overwrites it. Thus, copy it again before the restore.
+rm -f "$local_lock"
+cp "$lock" "$local_lock"
+run_nvim "+Lazy! install" +qa
+cp "$lock" "$local_lock"
+run_nvim "+Lazy! restore" +qa
+echo
+
+# Neovim exits with 0 when plugins fail, so examine the result.
+DOTFILES_LOCK=$lock run_nvim "+luafile $root/check-nvim.lua"
+
+cp "$local_lock" "$last_lock"
+echo "$hash" >"$marker"
+echo "The Neovim plugins are ready."

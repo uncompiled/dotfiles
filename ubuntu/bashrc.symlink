@@ -1,0 +1,37 @@
+# Bash configuration for Ubuntu. It loads the Omarchy shell files from
+# ubuntu/omarchy, so that the shell operates the same as on Omarchy.
+
+[[ $- != *i* ]] && return
+
+_ubuntu_dir=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+
+# Load the environment first. Then mise can put its tools before ~/.local/bin.
+[[ -r ~/.environment ]] && source ~/.environment
+
+# These directories contain the omarchy-* commands that the shell files use.
+case ":$PATH:" in
+  *":$_ubuntu_dir/bin:"*) ;;
+  *) export PATH="$PATH:$_ubuntu_dir/bin:$_ubuntu_dir/omarchy/bin" ;;
+esac
+
+export EDITOR="${EDITOR:-nvim}"
+
+OMARCHY_PATH="$_ubuntu_dir/omarchy"
+source "$OMARCHY_PATH/default/bash/rc"
+
+# The Omarchy browser launcher is not available here. Do not set BROWSER to
+# xdg-open, because xdg-open reads BROWSER and can start itself in a loop.
+[[ ${BROWSER:-} == omarchy-* ]] && unset BROWSER
+
+# Ubuntu keeps the fzf key bindings in a different directory than Arch.
+if [[ -r /usr/share/doc/fzf/examples/key-bindings.bash ]]; then
+  source /usr/share/doc/fzf/examples/key-bindings.bash
+elif command -v fzf &>/dev/null; then
+  eval "$(fzf --bash)"
+fi
+
+unset _ubuntu_dir
+
+# Settings for this computer only. This file is not in the repository.
+# An if command keeps the exit status 0 when the file does not exist.
+if [[ -r ~/.bashrc.local ]]; then source ~/.bashrc.local; fi
